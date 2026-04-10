@@ -1,0 +1,8 @@
+# supabase/functions/invite_supervisor/config.toml
+
+[functions]
+verify_jwt = false
+
+[functions.invite_supervisor]
+verify_jwt = false
+
