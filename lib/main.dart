@@ -5,9 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 
+import 'splash_screen.dart';
+
 // AUTH SCREENS
 import 'auth/login_screen.dart';
 import 'auth/activate_supervisor_screen.dart';
+import 'package:e_attachment/auth/reset_password_screen.dart';
 
 // CORE
 import 'core/role_router.dart';
@@ -42,7 +45,7 @@ class AttachmentApp extends StatelessWidget {
     return MaterialApp(
       title: 'e-Attachment',
       debugShowCheckedModeBanner: false,
-      home: const StartupGate(),
+      home: const SplashScreen(),
 
       // -------------------------------------------------------
       // DEEP LINK HANDLING (Supervisor Activation)
@@ -153,6 +156,7 @@ class _StartupGateState extends State<StartupGate> {
   }
 
   void _handleUri(Uri uri) {
+    // Supervisor activation
     if (uri.scheme == 'eattachment' && uri.host == 'activate') {
       final token = uri.queryParameters['token'];
       if (token != null && mounted) {
@@ -162,8 +166,20 @@ class _StartupGateState extends State<StartupGate> {
           ),
         );
       }
+      return;
+    }
+
+    // Password reset
+    if (uri.scheme == 'eattachment' && uri.host == 'reset') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const ResetPasswordScreen(),
+        ),
+      );
+      return;
     }
   }
+
 
   @override
   void dispose() {

@@ -18,10 +18,11 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
   final _auth = AuthService();
   final _profileService = StudentService();
 
-  bool loading = false;
+  bool _loading = false;
 
   Future<void> _updateField(String fieldName, String currentValue) async {
     final controller = TextEditingController(text: currentValue);
+    final formKey = GlobalKey<FormState>();
 
     final newValue = await showDialog<String>(
       context: context,
@@ -29,14 +30,21 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text("Update ${fieldName.replaceAll('_', ' ').toUpperCase()}", 
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: "Enter new ${fieldName.replaceAll('_', ' ')}",
-            filled: true,
-            fillColor: Colors.grey.shade50,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: "Enter new ${fieldName.replaceAll('_', ' ')}",
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12), 
+                borderSide: BorderSide(color: Colors.grey.shade200)
+              ),
+            ),
+            validator: (v) => v == null || v.trim().isEmpty ? "Required" : null,
           ),
         ),
         actions: [
@@ -47,15 +55,21 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             child: const Text("Save Changes"),
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(context, controller.text.trim());
+              }
+            },
           ),
         ],
       ),
     );
 
+    controller.dispose();
+
     if (newValue == null || newValue.isEmpty || newValue == currentValue) return;
 
-    setState(() => loading = true);
+    setState(() => _loading = true);
 
     try {
       await _profileService.updateProfile(widget.profile.id, {
@@ -82,56 +96,105 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _changePassword() async {
-    final controller = TextEditingController();
+    final currentPassCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
 
-    final newPassword = await showDialog<String>(
+    final success = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text("Change Password", style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("Enter a new secure password (min 6 characters).", style: TextStyle(fontSize: 13, color: Colors.grey)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: "New password",
-                prefixIcon: const Icon(Icons.lock_outline),
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text("Change Password", style: TextStyle(fontWeight: FontWeight.bold)),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text("For security, please enter your current password before setting a new one.", 
+                    style: TextStyle(fontSize: 13, color: Colors.grey)),
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: currentPassCtrl,
+                    obscureText: obscureCurrent,
+                    decoration: _inputDecoration("Current Password", Icons.lock_outline).copyWith(
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                      ),
+                    ),
+                    validator: (v) => v == null || v.isEmpty ? "Required" : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: newPassCtrl,
+                    obscureText: obscureNew,
+                    decoration: _inputDecoration("New Password", Icons.lock_reset_outlined).copyWith(
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                      ),
+                    ),
+                    validator: (v) => v != null && v.length >= 6 ? null : "Min 6 characters required",
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: confirmPassCtrl,
+                    obscureText: obscureConfirm,
+                    decoration: _inputDecoration("Confirm New Password", Icons.lock_clock_outlined).copyWith(
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                      ),
+                    ),
+                    validator: (v) => v == newPassCtrl.text ? null : "Passwords do not match",
+                  ),
+                ],
               ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: const Text("Update Password"),
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(ctx, true);
+                }
+              },
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            child: const Text("Cancel"),
-            onPressed: () => Navigator.pop(context),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-            child: const Text("Update"),
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-          ),
-        ],
       ),
     );
 
-    if (newPassword == null || newPassword.length < 6) return;
+    if (success != true) {
+      currentPassCtrl.dispose();
+      newPassCtrl.dispose();
+      confirmPassCtrl.dispose();
+      return;
+    }
 
-    setState(() => loading = true);
+    setState(() => _loading = true);
 
     try {
-      await _auth.updatePassword(newPassword);
+      // ⭐ First, re-authenticate the user with the current password
+      await _auth.signIn(email: widget.profile.email, password: currentPassCtrl.text.trim());
+      
+      // ⭐ If re-auth succeeds, update to the new password
+      await _auth.updatePassword(newPassCtrl.text.trim());
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -146,15 +209,29 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Failed to update password"),
+            content: Text("Failed to update password: Incorrect current password or connection issue."),
             behavior: SnackBarBehavior.floating,
             backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      currentPassCtrl.dispose();
+      newPassCtrl.dispose();
+      confirmPassCtrl.dispose();
+      if (mounted) setState(() => _loading = false);
     }
+  }
+
+  InputDecoration _inputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, size: 20),
+      filled: true,
+      fillColor: Colors.grey.shade50,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    );
   }
 
   Future<void> _logout() async {
@@ -177,7 +254,7 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
 
     if (!confirm) return;
 
-    setState(() => loading = true);
+    setState(() => _loading = true);
     await _auth.signOut();
 
     if (!mounted) return;
@@ -237,7 +314,7 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: loading
+      body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               child: Column(
@@ -326,7 +403,7 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
           ),
           const SizedBox(height: 16),
           Text(widget.profile.fullName, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-          Text(widget.profile.email, style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14)),
+          Text(widget.profile.email, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 14)),
         ],
       ),
     );
@@ -355,7 +432,7 @@ class _SupervisorSettingsScreenState extends State<SupervisorSettingsScreen> {
       onTap: onTap,
       leading: Container(
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: (color ?? Colors.blue).withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: (color ?? Colors.blue).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
         child: Icon(icon, color: color ?? Colors.blue.shade800, size: 20),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
