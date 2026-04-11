@@ -1,20 +1,37 @@
-# e_attachment
-<<<<<<< HEAD
+📱 e_attachment  
+### A modern academic attachment management system
 
-A new Flutter project.
+![Flutter](https://img.shields.io/badge/Flutter-UI-blue)
+![Supabase](https://img.shields.io/badge/Supabase-Auth%20%7C%20DB-green)
+![Status](https://img.shields.io/badge/Status-Active-success)
 
-## Getting Started
 
-This project is a starting point for a Flutter application.
+## 🎯 What is e_attachment?
+A complete digital workflow for managing academic attachments:
 
-A few resources to get you started if this is your first Flutter project:
+- Students register and log activities  
+- Supervisors monitor and approve  
+- Admins manage departments, supervisors, and audit logs  
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-=======
-A modern mobile system for managing academic attachment workflows, including admin oversight, supervisor onboarding, and student activity tracking.
->>>>>>> c522485affade23c7a2baa66b2686701b65b8629
+## 🧩 Built With
+- Flutter  
+- Supabase  
+- PostgreSQL  
+- GitHub Releases  
+
+
+## 📦 Download
+👉 Latest APK available in Releases.
+
+
+## 🛠️ Setup
+flutter pub get
+flutter run
+
+Code
+
+
+
+## 👤 Author
+Built with passion by Abdisatar Rashid.
